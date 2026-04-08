@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NFL Moneyball Draft Assistant</title>
+    
+    <!-- React 18 -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel (to interpret the code) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS (for styling) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        body { background-color: #0f172a; color: #e2e8f0; font-family: sans-serif; }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(148, 163, 184, 0.1);
+        }
+        .pos-QB { color: #f87171; background-color: rgba(248, 113, 113, 0.15); border: 1px solid rgba(248, 113, 113, 0.3); }
+        .pos-RB { color: #60a5fa; background-color: rgba(96, 165, 250, 0.15); border: 1px solid rgba(96, 165, 250, 0.3); }
+        .pos-WR { color: #4ade80; background-color: rgba(74, 222, 128, 0.15); border: 1px solid rgba(74, 222, 128, 0.3); }
+        .pos-TE { color: #fbbf24; background-color: rgba(251, 191, 36, 0.15); border: 1px solid rgba(251, 191, 36, 0.3); }
+    </style>
+</head>
+<body>
+    <div id="root" class="p-10 text-center text-slate-500">
+        <h1 class="text-2xl text-white font-bold mb-4">Initializing App...</h1>
+    </div>
+
+    <script type="text/babel">
+        // ==============================================================================
+        // 🚨 PASTE YOUR CSV DATA BELOW THIS LINE 🚨
+        // Make sure it sits between the backticks (`)
+        // ==============================================================================
+        const EMBEDDED_CSV_DATA = `Overall_Rank,Tier,player_name,position,team,approx_age,Proj_2024_PPG,VORP
+1,1,C.McCaffrey,RB,SF,29,22.65857668588804,11.593047169625176
+2,1,K.Williams,RB,LA,24,22.000099395493574,10.934569879230711
+3,2,C.Lamb,WR,DAL,26,20.37099564412901,9.497705060920515
+4,2,J.Jefferson,WR,MIN,26,20.14761116818697,9.274320584978474
+5,3,K.Allen,WR,LAC,33,19.15103458232678,8.277743999118284
+6,3,N.Collins,WR,HOU,25,18.97475601732968,8.101465434121183
+7,3,A.St. Brown,WR,DET,25,18.606624862866624,7.733334279658129
+8,3,T.Hill,WR,MIA,30,18.55136727992802,7.678076696719524
+9,3,P.Nacua,WR,LA,23,18.416830782598662,7.543540199390167
+10,3,A.Brown,WR,PHI,27,17.9947624299359,7.121471846727404
+11,3,M.Pittman,WR,IND,26,17.550361083816004,6.677070500607508
+12,3,R.Mostert,RB,MIA,30,17.600593739509122,6.535064223246259
+13,3,T.Kelce,TE,KC,32,16.42080236427207,6.464597930912115
+14,3,J.Allen,QB,BUF,28,23.14721709648521,6.330640333107507
+15,3,M.Evans,WR,TB,32,16.94348757082796,6.070196987619463
+16,3,B.Hall,RB,NYJ,24,17.067821840649458,6.002292324386595
+17,3,A.Kamara,RB,NO,29,16.899124716954123,5.83359520069126
+18,3,D.Moore,WR,CHI,28,16.46275973981742,5.589469156608926
+19,3,B.Robinson,RB,ATL,23,16.54110082367766,5.475571307414796
+20,3,R.White,RB,TB,24,16.529516684894187,5.4639871686313235
+21,3,I.Pacheco,RB,KC,24,16.370165041633975,5.304635525371111
+22,3,T.Etienne,RB,JAX,24,16.059536494888782,4.994006978625919
+23,3,D.Smith,WR,PHI,25,15.846391307040696,4.9731007238322
+24,3,A.Cooper,WR,CLE,31,15.7483460896344,4.875055506425904
+25,3,D.Prescott,QB,DAL,30,21.686836532003497,4.870259768625793
+26,3,L.Jackson,QB,BAL,28,21.66790546489909,4.8513287015213855
+27,3,J.Hurts,QB,PHI,26,21.60316946455116,4.786592701173458
+28,3,D.Adams,WR,LV,32,15.621482416241324,4.748191833032829
+29,3,J.Chase,WR,CIN,25,15.610944229734017,4.737653646525521
+30,3,D.Henry,RB,TEN,30,15.718003167281282,4.652473651018418
+31,3,T.Dell,WR,HOU,23,15.40607004818019,4.532779464971695
+32,3,D.Samuel,WR,SF,27,15.309547706955469,4.436257123746973
+33,3,J.Gibbs,RB,DET,23,15.38117538701866,4.315645870755796
+34,3,S.Barkley,RB,NYG,28,15.348505144146165,4.282975627883301
+35,3,J.Mixon,RB,CIN,29,15.222258820173987,4.156729303911124
+36,3,S.Diggs,WR,BUF,31,14.865939087952244,3.992648504743748
+37,3,D.Achane,RB,MIA,23,15.00033459263186,3.9348050763689972
+38,3,J.Cook,RB,BUF,24,14.997039005662826,3.9315094893999625
+39,3,T.Hockenson,TE,MIN,27,13.758608380133271,3.8024039467733157
+40,3,C.Olave,WR,NO,24,14.493129684019024,3.6198391008105286
+41,3,J.Love,QB,GB,25,20.172091722550515,3.3555149591728117
+42,3,B.Aiyuk,WR,SF,26,14.173491547608991,3.3002009644004957
+43,3,S.LaPorta,TE,DET,23,13.238040815697184,3.2818363823372287
+44,3,A.Ekeler,RB,LAC,29,14.333946105264069,3.2684165890012054
+45,3,J.Conner,RB,ARI,29,14.243761802796376,3.178232286533513
+46,3,J.Taylor,RB,IND,26,14.221745780196915,3.156216263934052
+47,3,Z.Flowers,WR,BAL,23,14.028764732585984,3.155474149377488
+48,3,J.Ferguson,TE,DAL,24,13.06575546894808,3.109551035588124
+49,3,R.Rice,WR,KC,23,13.96142113007871,3.0881305468702145
+50,3,E.Engram,TE,JAX,29,12.872872792648822,2.9166683592888667
+51,3,C.Kmet,TE,CHI,26,12.762342441659824,2.806138008299868
+52,3,P.Mahomes,QB,KC,29,19.617217184976308,2.8006404215986045
+53,3,J.Ford,RB,CLE,24,13.840153743694673,2.7746242274318096
+54,3,G.Pickens,WR,PIT,24,13.54902147482458,2.675730891616084
+55,3,D.Metcalf,WR,SEA,27,13.385448633489371,2.512158050280876
+56,3,C.Stroud,QB,HOU,23,19.32622723128897,2.5096504679112677
+57,3,B.Purdy,QB,SF,24,19.29542786420306,2.4788511008253558
+58,3,C.Ridley,WR,JAX,27,13.329361560301662,2.456070977093166
+59,3,K.Walker,RB,SEA,24,13.520194412959569,2.4546648966967055
+60,3,D.Njoku,TE,CLE,29,12.184188565772812,2.227984132412857
+61,3,C.Kupp,WR,LA,29,12.960189958749469,2.0868993755409733
+62,3,D.Hopkins,WR,TEN,33,12.957492167121494,2.084201583912998
+63,3,R.Stevenson,RB,NE,25,13.08520007697097,2.019670560708107
+64,3,M.Andrews,TE,BAL,28,11.951472835038953,1.995268401678997
+65,3,D.Montgomery,RB,DET,27,13.030785368195032,1.9652558519321683
+66,3,J.Meyers,WR,LV,27,12.809718767071088,1.936428183862592
+67,3,A.Thielen,WR,CAR,32,12.77341301071262,1.9001224275041242
+68,3,J.Addison,WR,MIN,23,12.76538144191628,1.8920908587077836
+69,3,B.Robinson,RB,WSH,24,12.933732274594387,1.868202758331524
+70,3,A.Jones,RB,GB,29,12.820041178921622,1.754511662658759
+71,3,G.Wilson,WR,NYJ,24,12.577754827983126,1.7044642447746305
+72,3,C.Godwin,WR,TB,29,12.568252157603387,1.6949615743948918
+73,3,T.McBride,TE,ARI,24,11.55056221963767,1.5943577862777136
+74,3,J.Warren,RB,PIT,24,12.471761744603228,1.4062322283403645
+75,3,J.Jacobs,RB,LV,27,12.393184861939895,1.327655345677032
+76,3,J.Herbert,QB,LAC,26,18.081068137382356,1.2644913740046526
+77,3,T.Pollard,RB,DAL,27,12.323917651274428,1.2583881350115647
+78,3,J.Waddle,WR,MIA,25,12.13144827854788,1.258157695339385
+79,3,G.Kittle,TE,SF,29,11.191817239138317,1.235612805778361
+80,3,J.Fields,QB,CHI,25,18.01162194585638,1.195045182478676
+81,3,J.Reed,WR,GB,23,11.990793526705271,1.1175029434967758
+82,3,D.Swift,RB,PHI,26,12.13906518086479,1.073535664601927
+83,3,D.Schultz,TE,HOU,28,10.693201235262972,0.7369968019030164
+84,3,T.Lockett,WR,SEA,31,11.58532144308698,0.7120308598784852
+85,3,J.Smith-Njigba,WR,SEA,23,11.541141334237777,0.667850751029281
+86,3,J.Palmer,WR,LAC,25,11.526491902664562,0.6532013194560662
+87,3,D.Kincaid,TE,BUF,23,10.588658440162495,0.6324540068025399
+88,3,K.Murray,QB,ARI,27,17.384571963145394,0.5679951997676902
+89,3,D.London,WR,ATL,24,11.35940107796844,0.48611049475994506
+90,3,Z.Moss,RB,IND,26,11.485178063706952,0.41964854744408875
+91,3,C.Kirk,WR,JAX,28,11.243337286902888,0.37004670369439197
+92,3,T.Spears,RB,TEN,23,11.307478172075887,0.24194865581302416
+93,3,J.Downs,WR,IND,23,11.102608573035871,0.2293179898273756
+94,3,C.Sutton,WR,DEN,28,11.039703976508898,0.1664133933004024
+95,3,J.Dobbs,QB,ARI,26,16.94259178254002,0.12601501916231683
+96,3,R.Doubs,WR,GB,24,10.877306184089074,0.004015600880578063
+97,3,J.Williams,RB,DEN,25,11.065529516262863,0.0
+98,3,K.Cousins,QB,MIN,34,16.816576763377704,0.0
+99,3,D.Johnson,WR,PIT,27,10.873290583208496,0.0
+100,3,D.Goedert,TE,PHI,28,9.956204433359956,0.0
+101,3,M.Wilson,WR,ARI,23,10.835261370096395,-0.03802921311210028
+102,3,D.Waller,TE,NYG,30,9.902012515733016,-0.0541919176269392
+103,3,C.Hubbard,RB,CAR,25,10.977135345236162,-0.08839417102670133
+104,3,C.Otton,TE,TB,24,9.846335008589069,-0.10986942477088668
+105,3,R.Shaheed,WR,NO,24,10.726434832261782,-0.14685575094671321
+106,3,T.McLaurin,WR,WSH,27,10.657915606215646,-0.2153749769928499
+107,3,T.Higgins,WR,CIN,26,10.655050493198871,-0.2182400900096244
+108,3,G.Smith,QB,SEA,32,16.532314512583913,-0.2842622507937911
+109,3,K.Bourne,WR,NE,29,10.550427115557364,-0.32286346765113194
+110,3,Z.Charbonnet,RB,SEA,23,10.606340394692172,-0.4591891215706916
+111,3,M.Stafford,QB,LA,34,16.343839989967172,-0.47273677341053144
+112,3,W.Robinson,WR,NYG,24,10.398800316747945,-0.4744902664605508
+113,3,J.Goff,QB,DET,30,16.3190412880863,-0.49753547529140363
+114,3,G.Davis,WR,BUF,26,10.339288953662784,-0.5340016295457115
+115,3,T.Lawrence,QB,JAX,25,16.227049713510443,-0.5895270498672609
+116,3,R.Wilson,QB,DEN,34,16.174198308075834,-0.6423784553018699
+117,3,K.Herbert,RB,CHI,25,10.3871712542907,-0.6783582619721624
+118,3,B.Melton,WR,GB,23,10.193118833867151,-0.6801717493413442
+119,3,S.Howell,QB,WSH,24,15.990416488765003,-0.8261602746127004
+120,3,A.Dillon,RB,GB,26,10.153632424058372,-0.9118970922044909
+121,3,T.Tagovailoa,QB,MIA,26,15.87533126860068,-0.9412454947770232
+122,3,B.Young,QB,CAR,23,15.791758750636395,-1.0248180127413082
+123,3,B.Mayfield,QB,TB,28,15.774592430859306,-1.041984332518398
+124,3,K.Shakir,WR,BUF,24,9.829469575589112,-1.0438210076193837
+125,3,D.Douglas,WR,NE,23,9.828403110518863,-1.0448874726896324
+126,3,T.Chandler,RB,MIN,24,10.01539219388909,-1.0501373223737733
+127,3,D.Wicks,WR,GB,23,9.818908120140454,-1.0543824630680412
+128,3,N.Harris,RB,PIT,25,9.998796226450889,-1.0667332898119746
+129,3,H.Henry,TE,NE,30,8.874973782793033,-1.0812306505669227
+130,3,K.Mitchell,RB,BAL,23,9.91486096228618,-1.1506685539766828
+131,3,T.Hill,TE,NO,28,8.799515647101938,-1.1566887862580177
+132,3,E.Elliott,RB,NE,30,9.851802319899909,-1.2137271963629548
+133,3,T.Kraft,TE,GB,23,8.715664765977142,-1.240539667382814
+134,3,T.Atwell,WR,LA,24,9.549054053521797,-1.324236529686699
+135,3,M.Brown,WR,ARI,27,9.519664528835692,-1.3536260543728034
+136,3,D.Foreman,RB,CHI,28,9.618061752234484,-1.4474677640283797
+137,3,D.Singletary,RB,HOU,27,9.543608132070856,-1.521921384192007
+138,3,L.Musgrave,TE,GB,23,8.414391724452834,-1.5418127089071216
+139,3,J.Jeudy,WR,DEN,26,9.320464459027406,-1.55282612418109
+140,3,J.Flacco,QB,CLE,34,15.230989102398198,-1.585587660979506
+141,3,I.Likely,TE,BAL,24,8.36362570896678,-1.5925787243931762
+142,3,J.Browning,QB,CIN,23,15.153163078629158,-1.6634136847485461
+143,3,J.McLaughlin,RB,DEN,23,9.392288643519985,-1.6732408727428787
+144,3,N.Brown,WR,HOU,28,9.172603869197255,-1.7006867140112405
+145,3,L.Thomas,TE,WSH,30,8.249668794866826,-1.7065356384931292
+146,3,J.Johnson,TE,NO,26,8.241365065017906,-1.7148393683420498
+147,3,R.Johnson,RB,CHI,23,9.347412556806017,-1.7181169594568466
+148,3,A.Gibson,RB,WSH,26,9.264152177702409,-1.8013773385604548
+149,3,B.Cooks,WR,DAL,32,9.0715353440901,-1.8017552391183962
+150,3,C.Okonkwo,TE,TEN,24,8.082327749104921,-1.873876684255034
+151,3,C.Brown,RB,CIN,23,9.175356014182618,-1.8901735020802448
+152,3,P.Freiermuth,TE,PIT,25,8.052971561933909,-1.903232871426047
+153,3,C.Samuel,WR,WSH,29,8.954758241620837,-1.9185323415876585
+154,3,T.Boyd,WR,CIN,30,8.943150642399344,-1.930139940809152
+155,3,G.Edwards,RB,BAL,27,9.101541797747496,-1.9639877185153676
+156,3,K.Osborn,WR,MIN,25,8.862401530091182,-2.010889053117314
+157,3,I.Abanikanda,RB,NYJ,23,9.01235467309968,-2.053174843163184
+158,3,C.Watson,WR,GB,24,8.799815664672355,-2.0734749185361405
+159,3,E.Demercado,RB,ARI,23,8.968960249085077,-2.0965692671777862
+160,3,J.Mingo,WR,CAR,23,8.74319122771334,-2.1300993554951564
+161,3,T.Tucker,WR,LV,23,8.72712441510952,-2.1461661680989756
+162,3,Q.Johnston,WR,LAC,23,8.724181250981893,-2.149109332226603
+163,3,K.Miller,RB,NO,23,8.902810286338521,-2.162719229924342
+164,3,T.DeVito,QB,NYG,23,14.64852622144237,-2.168050541935333
+165,3,M.Mayer,TE,LV,23,7.767696020575647,-2.1885084127843086
+166,3,J.Burrow,QB,CIN,26,14.6095578558654,-2.2070189075123032
+167,3,A.Mattison,RB,MIN,27,8.852430273811354,-2.2130992424515092
+168,3,K.Pitts,TE,ATL,25,7.728566528751971,-2.2276379046079846
+169,3,T.Allgeier,RB,ATL,24,8.820468051656247,-2.245061464606616
+170,3,D.Chark,WR,CAR,28,8.58201532420091,-2.2912752590075858
+171,3,T.Palmer,WR,TB,23,8.480854457767773,-2.3924361254407227
+172,3,Z.White,RB,LV,24,8.656932807517876,-2.4085967087449873
+173,3,D.Slayton,WR,NYG,27,8.46416829873002,-2.4091222844784763
+174,3,G.Everett,TE,LAC,29,7.523457662341059,-2.4327467710188966
+175,3,J.Smith,TE,ATL,29,7.520339550937145,-2.435864882422811
+176,3,D.Robinson,WR,LA,29,8.4365382508307,-2.436752332377795
+177,3,M.Mims,WR,DEN,23,8.34948191964435,-2.523808663564145
+178,3,W.Mallory,TE,IND,23,7.423689794507839,-2.532514638852117
+179,3,A.O'Connell,QB,LV,23,14.176792175152118,-2.639784588225586
+180,3,E.Moore,WR,CLE,25,8.189272549656506,-2.6840180335519896
+181,3,B.Johnson,WR,DEN,24,8.182932676188202,-2.690357907020294
+182,3,W.Levis,QB,TEN,23,14.122638996892274,-2.69393776648543
+183,3,X.Gipson,WR,NYJ,23,8.158878894762687,-2.714411688445809
+184,3,T.Goodson,RB,IND,23,8.341017951801211,-2.724511564461652
+185,3,J.Reynolds,WR,DET,29,8.1478184401455,-2.725472143062996
+186,3,G.Dortch,WR,ARI,25,8.135254421680262,-2.7380361615282336
+187,3,T.Higbee,TE,LA,30,7.203861065902407,-2.7523433674575486
+188,3,D.Watson,QB,CLE,28,14.039171471117198,-2.7774052922605055
+189,3,J.Hyatt,WR,NYG,23,8.08971890378067,-2.7835716794278262
+190,3,C.Tillman,WR,CLE,23,7.96940375767109,-2.9038868255374055
+191,3,A.Perry,WR,NO,23,7.968346890044546,-2.9049436931639496
+192,3,D.Ridder,QB,ATL,24,13.832397212454206,-2.984179550923498
+193,3,R.Dowdle,RB,DAL,24,8.053084342512218,-3.0124451737506455
+194,3,J.Bobo,WR,SEA,23,7.798939819513707,-3.074350763694788
+195,3,J.Williams,WR,DET,24,7.784339475280245,-3.088951107928251
+196,3,J.Dotson,WR,WSH,24,7.7498852967213905,-3.123405286487105
+197,3,E.Wilson,RB,GB,23,7.934055053126311,-3.131474463136552
+198,3,P.Washington,WR,JAX,23,7.69422411936211,-3.179066463846386
+199,3,T.Irwin,WR,CIN,26,7.657897721160519,-3.2153928620479766
+200,3,T.Hudson,TE,CIN,26,6.740476132449129,-3.2157283009108264`;
+        // ==============================================================================
+
+        const { useState, useEffect } = React;
+
+        // Function to convert CSV string into a JavaScript array of objects
+        function parseCSVString(csvText) {
+            const lines = csvText.split('\n').filter(l => l.trim() !== '');
+            if(lines.length < 2) return [];
+            
+            const headers = lines[0].split(',').map(h => h.trim());
+            
+            return lines.slice(1).map(line => {
+                const values = line.split(',');
+                if (values.length < headers.length) return null;
+                
+                let obj = {};
+                headers.forEach((h, i) => {
+                    let val = values[i] ? values[i].trim() : '';
+                    if (!isNaN(val) && val !== '') val = parseFloat(val);
+                    obj[h] = val;
+                });
+                return obj;
+            }).filter(x => x);
+        }
+
+        // Parse the embedded data immediately
+        const INITIAL_DATA = parseCSVString(EMBEDDED_CSV_DATA);
+
+        const SearchIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        );
+
+        const PlayerRow = ({ player, rank }) => {
+            const posClass = `pos-${player.position}`;
+            const tierColor = player.Tier === 1 ? 'text-yellow-400 border-yellow-500/40 bg-yellow-500/20' : 
+                              player.Tier === 2 ? 'text-blue-400 border-blue-500/40 bg-blue-500/20' : 
+                              'text-slate-300 border-slate-600 bg-slate-700';
+            
+            return (
+                <tr className="border-b border-slate-700 hover:bg-slate-800/50 transition-colors">
+                    <td className="p-3 text-center font-bold text-slate-400">#{player.Overall_Rank || rank}</td>
+                    <td className="p-3 text-center">
+                        <span className={`text-xs font-bold px-2 py-1 rounded-full border ${tierColor}`}>
+                            T{player.Tier}
+                        </span>
+                    </td>
+                    <td className="p-3 font-semibold text-white">
+                        {player.player_name}
+                        <span className="ml-2 text-xs font-normal text-slate-500">{player.team}</span>
+                    </td>
+                    <td className="p-3 text-center">
+                        <span className={`text-xs font-bold px-2 py-1 rounded ${posClass}`}>
+                            {player.position}
+                        </span>
+                    </td>
+                    <td className="p-3 text-center text-slate-400">{player.approx_age}</td>
+                    <td className="p-3 text-right font-mono text-blue-400">{parseFloat(player.Proj_2024_PPG).toFixed(1)}</td>
+                    <td className="p-3 text-right font-mono font-bold text-green-400">
+                        {player.VORP > 0 ? '+' : ''}{parseFloat(player.VORP).toFixed(1)}
+                    </td>
+                </tr>
+            );
+        };
+
+        const App = () => {
+            const [data, setData] = useState(INITIAL_DATA);
+            const [filteredData, setFilteredData] = useState(INITIAL_DATA);
+            const [searchTerm, setSearchTerm] = useState("");
+            const [posFilter, setPosFilter] = useState("ALL");
+
+            // Filter Logic
+            useEffect(() => {
+                let res = data;
+                if (posFilter !== "ALL") {
+                    res = res.filter(p => p.position === posFilter);
+                }
+                if (searchTerm) {
+                    res = res.filter(p => p.player_name && p.player_name.toLowerCase().includes(searchTerm.toLowerCase()));
+                }
+                setFilteredData(res);
+            }, [data, posFilter, searchTerm]);
+
+            return (
+                <div className="min-h-screen p-4 md:p-8">
+                    <div className="max-w-6xl mx-auto space-y-6">
+                        
+                        {/* Header */}
+                        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                            <div>
+                                <h1 className="text-3xl md:text-4xl font-black bg-gradient-to-r from-green-400 to-blue-500 bg-clip-text text-transparent">
+                                    NFL Moneyball Draft
+                                </h1>
+                                <p className="text-slate-400 mt-1">
+                                    AI-Powered "World Class" Projections
+                                </p>
+                            </div>
+                            <div className="text-right hidden md:block">
+                                <div className="text-sm text-slate-500">Draft Strategy</div>
+                                <div className="text-lg font-bold text-white">Value Over Replacement (VORP)</div>
+                            </div>
+                        </div>
+
+                        {/* Filters */}
+                        <div className="flex flex-col sm:flex-row gap-4 justify-between items-center bg-slate-800/50 p-4 rounded-xl border border-slate-700/50 shadow-lg">
+                            <div className="flex gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
+                                {['ALL', 'QB', 'RB', 'WR', 'TE'].map(pos => (
+                                    <button 
+                                        key={pos}
+                                        onClick={() => setPosFilter(pos)}
+                                        className={`px-4 py-1.5 rounded-lg text-sm font-bold transition-all ${posFilter === pos ? 'bg-white text-slate-900 shadow-lg' : 'bg-slate-700 text-slate-400 hover:text-white'}`}
+                                    >
+                                        {pos}
+                                    </button>
+                                ))}
+                            </div>
+                            <div className="relative w-full sm:w-64">
+                                <div className="absolute left-3 top-2.5 text-slate-500">
+                                    <SearchIcon />
+                                </div>
+                                <input 
+                                    type="text" 
+                                    placeholder="Search player..." 
+                                    className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-10 pr-4 py-2 text-sm focus:outline-none focus:border-blue-500 text-white"
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                />
+                            </div>
+                        </div>
+
+                        {/* Main Table */}
+                        <div className="glass-panel rounded-xl overflow-hidden shadow-2xl">
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr className="bg-slate-900/80 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-700">
+                                            <th className="p-3 text-center w-16">Rank</th>
+                                            <th className="p-3 text-center w-16">Tier</th>
+                                            <th className="p-3">Player</th>
+                                            <th className="p-3 text-center">Pos</th>
+                                            <th className="p-3 text-center">Age</th>
+                                            <th className="p-3 text-right">Proj PPG</th>
+                                            <th className="p-3 text-right">VORP</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {filteredData.length > 0 ? (
+                                            filteredData.map((player, idx) => (
+                                                <PlayerRow key={idx} player={player} rank={idx + 1} />
+                                            ))
+                                        ) : (
+                                            <tr>
+                                                <td colSpan="7" className="p-8 text-center text-slate-500">
+                                                    No players found matching filters.
+                                                </td>
+                                            </tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <div className="text-center text-slate-500 text-xs pb-8 mt-6">
+                            Auto-Loaded • {data.length} Players Available
+                        </div>
+
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
